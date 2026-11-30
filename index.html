@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GreenAccess Scorer</title>
+<meta name="description" content="Predicts who is likely to use formal finance, scores how green their business is, and recommends the right financial product. Team KarinKapo, 10Alytics Global Hackathon 2026.">
+<meta property="og:title" content="GreenAccess Scorer">
+<meta property="og:description" content="Find the unbanked, reward green businesses. Access likelihood + green score + product recommendation, running in your browser.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1f4b'/%3E%3Ccircle cx='20' cy='12' r='6' fill='%232fc489'/%3E%3Ccircle cx='12' cy='20' r='6' fill='%23e0115f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a loan officer's scoring tool, shown to judges
+   IDEA a credit-desk scorecard that plots each applicant on an access x green matrix
+   PICTURE the live 2x2 matrix with the applicant's dot, access % and green score beside it
+   COLOUR oxford blue band, white panels, magenta for access, emerald for green score
+   TYPE Red Hat Display 800 + Red Hat Text
+   LAYOUT laptop: inputs left, sticky result right; phone: title, result, inputs, slim sticky bar */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#ffffff,#0f1d3f);--ink:light-dark(#0b1f4b,#e8ecf7);--soft:light-dark(#4a5878,#a9b4d0);--line:light-dark(#d5dbe8,#24345c);--band:#0b1f4b;--mag:#e0115f;--grn:light-dark(#0a8f5a,#2fc489);--track:light-dark(#e4e8f1,#1b2a50)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:#fff;padding-bottom:clamp(20px,3vw,36px)}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-bottom:clamp(18px,3vw,32px);font-size:15px}
+.nav .brand{font:800 17px "Red Hat Display",sans-serif;color:#fff;text-decoration:none;margin-right:auto}
+.nav a{color:#cdd6ee;text-decoration:none;padding:10px 0}
+.nav a:hover,.nav a:focus-visible{color:#fff;text-decoration:underline}
+.kicker{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#2fc489;margin-bottom:10px}
+footer a{color:#fff}
+@media(max-width:600px){.nav .wide{display:none}}
+.top h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+.top p{margin:10px 0 0;max-width:62ch;color:#cdd6ee}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.presets button{background:transparent;color:#fff;border:1px solid #5d6f9c;border-radius:999px;padding:10px 16px;font:500 15px "Red Hat Text",sans-serif;min-height:44px;cursor:pointer}
+.presets button[aria-pressed=true]{background:#fff;color:var(--band);border-color:#fff}
+.presets button:focus-visible,select:focus-visible,input:focus-visible,.copy:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.panel+.panel{margin-top:16px}
+.panel h2{font-size:22px;font-weight:700}
+.panel .sub{color:var(--soft);font-size:14px;margin:4px 0 14px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+label{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+select,input[type=number]{display:block;width:100%;margin-top:4px;font:16px "Red Hat Text",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px}
+.checks{display:grid;gap:4px;margin-top:12px}
+.checks label{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;min-height:44px;cursor:pointer}
+.checks input{width:20px;height:20px;accent-color:var(--grn);flex:none}
+.checks .pts{margin-left:auto;color:var(--soft);font-size:13px;white-space:nowrap}
+.result{position:sticky;top:16px}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.num{border-radius:10px;padding:12px 14px;background:var(--track)}
+.num b{display:block;font:800 clamp(34px,5vw,48px)/1 "Red Hat Display",sans-serif;white-space:nowrap}
+.num span{font-size:14px;color:var(--soft)}
+.num.a b{color:var(--mag)}.num.g b{color:var(--grn)}
+.fig{position:relative;height:330px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Red Hat Text",sans-serif;fill:var(--soft)}
+svg .qn{font:700 14px "Red Hat Display",sans-serif;fill:var(--ink)}
+#dot{transition:transform .5s ease}
+@media(prefers-reduced-motion:reduce){#dot{transition:none}}
+.rec{margin-top:14px;border-left:4px solid var(--mag);padding:4px 0 4px 14px}
+.rec h3{font-size:22px}
+.rec p{margin:6px 0 0}
+.why{margin-top:16px}
+.why h3{font-size:16px;margin-bottom:8px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px;padding:3px 0}
+.bar{height:10px;border-radius:5px;background:var(--track);position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;border-radius:5px}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.copy{margin-top:14px;background:var(--band);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:500 15px "Red Hat Text",sans-serif;min-height:44px;cursor:pointer}
+:root[data-theme=dark] .copy{background:#2a3d6e}
+.copied{margin-left:10px;font-size:14px;color:var(--soft)}
+.sticky{display:none}
+.ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:18px}
+.ins .panel{margin:0}
+.ins h3{font-size:17px;margin-bottom:10px}
+.sec h2{font-size:clamp(26px,3.5vw,36px);max-width:28ch}
+.sec .lead{color:var(--soft);max-width:70ch;margin:10px 0 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.two .panel{margin:0}
+ul.notes{margin:8px 0 0;padding-left:20px}
+ul.notes li{margin:6px 0}
+footer{background:var(--band);color:#cdd6ee;font-size:14px}
+@media(max-width:860px){.grid,.two{grid-template-columns:minmax(0,1fr)}.result{position:static;order:-1}}
+@media(max-width:600px){.fields{grid-template-columns:minmax(0,1fr)}.panel{padding:16px}.fig{height:290px}table{font-size:13px}th,td{padding:6px 4px}
+.sticky{display:flex;position:sticky;top:0;z-index:5;background:var(--band);color:#fff;justify-content:space-between;gap:10px;padding:10px 16px;font-size:14px}
+.sticky b{font-family:"Red Hat Display",sans-serif;font-size:17px}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<nav class="nav" aria-label="Main"><a class="brand" href="#">GreenAccess</a><a href="#app" class="wide">Scorer</a><a href="#insights">Insights</a><a href="#method">Method</a><a href="https://github.com/pendragonman/greenaccess">Code</a></nav>
+<span class="kicker">Finance Track · Team KarinKapo</span>
+<h1>GreenAccess Scorer</h1>
+<p>Predicts how likely a person is to use formal financial services, scores how sustainable their business practices are, and recommends the right financial product. Pick an example applicant or enter your own details.</p>
+<div class="presets" id="presets"></div>
+</div></header>
+
+<div class="sticky" id="sticky" aria-hidden="true"><span>Access <b id="sA">-</b></span><span>Green <b id="sG">-</b></span><span id="sQ"></span></div>
+
+<main class="band" id="app"><div class="wrap grid">
+<div>
+<section class="panel" aria-labelledby="h-person">
+<h2 id="h-person">Applicant</h2>
+<p class="sub">These ten answers feed the machine learning model.</p>
+<div class="fields" id="personFields"></div>
+</section>
+<section class="panel" aria-labelledby="h-green">
+<h2 id="h-green">Business practices</h2>
+<p class="sub">These answers make up the green score (0 to 100).</p>
+<label for="energy">Main energy source</label>
+<select id="energy"></select>
+<label for="waste" style="margin-top:12px">Waste handling</label>
+<select id="waste"></select>
+<div class="checks" id="checks"></div>
+</section>
+</div>
+
+<aside class="panel result" aria-labelledby="h-res" aria-live="polite">
+<h2 id="h-res" style="margin-bottom:12px">Result</h2>
+<div class="nums">
+<div class="num a"><b id="pA">-</b><span id="pAl">Access likelihood</span></div>
+<div class="num g"><b id="pG">-</b><span id="pGl">Green score</span></div>
+</div>
+<div class="fig"><svg id="mx" role="img" aria-label="Access by green score matrix"></svg></div>
+<div class="rec"><h3 id="recT"></h3><p id="recP"></p></div>
+<div class="why"><h3>What moves this person's access score</h3><div id="why"></div></div>
+<button class="copy" id="copy" type="button">Copy result</button><span class="copied" id="copied"></span>
+</aside>
+</div></main>
+
+<section class="band sec" id="insights" style="padding-top:0"><div class="wrap">
+<h2>Education, formal jobs and a phone decide who gets banked</h2>
+<p class="lead">Share of 23,524 survey respondents in Kenya, Rwanda, Tanzania and Uganda (2016 to 2018) who have a formal bank account. On average 14% do.</p>
+<div class="ins" id="ins"></div>
+</div></section>
+
+<section class="band sec" id="method" style="padding-top:0"><div class="wrap">
+<h2>How the scores are made</h2>
+<div class="two">
+<div class="panel">
+<h3 style="font-size:18px">Access model</h3>
+<p class="sub" style="margin-top:6px">Logistic regression trained on the Financial Inclusion in Africa survey. It runs in this page, so no data leaves the device. Tested on 4,705 respondents held back from training.</p>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th class="n">AUC</th><th class="n">Accuracy</th><th class="n">Precision</th></tr></thead>
+<tbody>
+<tr><td>Always guess "no account"</td><td class="n">0.50</td><td class="n">85.9%</td><td class="n">-</td></tr>
+<tr><td>Logistic regression (used here)</td><td class="n">0.864</td><td class="n">88.9%</td><td class="n">70.7%</td></tr>
+<tr><td>Gradient boosting</td><td class="n">0.876</td><td class="n">89.0%</td><td class="n">69.7%</td></tr>
+</tbody></table></div>
+<p class="sub" style="margin-top:10px">Gradient boosting scores slightly higher, but logistic regression is nearly as accurate and can explain each prediction, which a lender needs.</p>
+</div>
+<div class="panel">
+<h3 style="font-size:18px">Green score</h3>
+<p class="sub" style="margin-top:6px">A transparent points system, because no public dataset yet labels small businesses by environmental performance. As lenders collect outcomes, it can be replaced with a trained model.</p>
+<div class="scroll"><table>
+<thead><tr><th>Practice</th><th class="n">Max points</th></tr></thead>
+<tbody id="wt"></tbody></table></div>
+</div>
+</div>
+<div class="panel" style="margin-top:16px">
+<h3 style="font-size:18px">Limits</h3>
+<ul class="notes">
+<li>The survey covers four East African countries from 2016 to 2018. Access has grown since then, so scores are conservative.</li>
+<li>The model uses gender because the gap is real in the data (19% of men vs 11% of women). A lender should audit for fairness and may drop it from credit decisions.</li>
+<li>The access score shows likelihood of using formal finance, not creditworthiness. It is a screening tool, not a loan decision.</li>
+</ul>
+</div>
+</div></section>
+
+<footer class="band"><div class="wrap">Team KarinKapo · 10Alytics Global Hackathon 2026 · Finance Track. Data: Financial Inclusion in Africa survey (Zindi / Kaggle), suggested alongside World Bank Global Findex and IMF data. · <a href="https://github.com/pendragonman/greenaccess">Source code and model</a></div></footer>
+
+<script>
+{
+const M={"intercept":-0.7168,"categorical":{"country":{"Kenya":0.5677,"Rwanda":0.2205,"Tanzania":-0.6093,"Uganda":-0.83},"location_type":{"Rural":-0.4701,"Urban":-0.181},"cellphone_access":{"No":-1.2163,"Yes":0.5653},"gender_of_respondent":{"Female":-0.529,"Male":-0.122},"relationship_with_head":{"Child":-0.3569,"Head of Household":0.4194,"Other non-relatives":-0.3414,"Other relative":-0.267,"Parent":-0.3774,"Spouse":0.2723},"marital_status":{"Divorced/Seperated":-0.2147,"Dont know":0.0022,"Married/Living together":-0.0478,"Single/Never Married":-0.2291,"Widowed":-0.1617},"education_level":{"No formal education":-1.8571,"Other/Dont know/RTA":0.1838,"Primary education":-1.0778,"Secondary education":-0.1105,"Tertiary education":1.2692,"Vocational/Specialised training":0.9414},"job_type":{"Dont Know/Refuse to answer":-0.1526,"Farming and Fishing":-0.6708,"Formally employed Government":1.1584,"Formally employed Private":0.9725,"Government Dependent":0.6856,"Informally employed":-0.9285,"No Income":-1.0195,"Other Income":0.1936,"Remittance Dependent":-0.7668,"Self employed":-0.123}},"numeric":{"age_of_respondent":{"mean":38.8052,"scale":16.5202,"coef":0.2537},"household_size":{"mean":3.7975,"scale":2.2276,"coef":0.0007}},"ref":{"country":-0.0173,"location_type":-0.3572,"cellphone_access":0.1056,"gender_of_respondent":-0.3621,"relationship_with_head":0.2426,"marital_status":-0.1371,"education_level":-0.8675,"job_type":-0.4413}};
+
+const FIELDS=[
+ ["country","Country"],["location_type","Location"],["cellphone_access","Has a mobile phone"],["gender_of_respondent","Gender"],
+ ["age_of_respondent","Age"],["household_size","Household size"],["relationship_with_head","Role in household"],["marital_status","Marital status"],
+ ["education_level","Education"],["job_type","Main income"]];
+const NICE={"Dont know":"Don't know","Divorced/Seperated":"Divorced or separated","Married/Living together":"Married or living together","Single/Never Married":"Single","Other/Dont know/RTA":"Other or not stated","Vocational/Specialised training":"Vocational training","Dont Know/Refuse to answer":"Not stated","Formally employed Government":"Government job","Formally employed Private":"Private-sector job","Government Dependent":"Government support","Remittance Dependent":"Money from family","Farming and Fishing":"Farming or fishing","Yes":"Yes","No":"No"};
+const nice=v=>NICE[v]||v;
+const LABEL={country:"Country",location_type:"Location",cellphone_access:"Phone",gender_of_respondent:"Gender",relationship_with_head:"Household role",marital_status:"Marital status",education_level:"Education",job_type:"Income",age_of_respondent:"Age",household_size:"Household size"};
+
+const ENERGY=[["solar","Solar or other renewable",25],["mix","Grid plus solar backup",20],["grid","Grid electricity",12],["wood","Firewood or charcoal",3],["gen","Diesel or petrol generator",0]];
+const WASTE=[["most","Recycles or reuses most waste",20],["some","Recycles some waste",10],["none","No recycling",0]];
+const CHECKS=[["water","Uses water-saving methods",15],["equip","Uses energy-efficient equipment or lighting",15],["local","Sources materials locally or sustainably",10],["digital","Keeps digital records and takes mobile payments",15]];
+
+const PRESETS=[
+ {name:"Farmer, rural Uganda",p:{country:"Uganda",location_type:"Rural",cellphone_access:"Yes",gender_of_respondent:"Female",age_of_respondent:41,household_size:6,relationship_with_head:"Spouse",marital_status:"Married/Living together",education_level:"Primary education",job_type:"Farming and Fishing"},g:{energy:"solar",waste:"most",water:true,equip:false,local:true,digital:true}},
+ {name:"Civil servant, Nairobi",p:{country:"Kenya",location_type:"Urban",cellphone_access:"Yes",gender_of_respondent:"Female",age_of_respondent:34,household_size:4,relationship_with_head:"Head of Household",marital_status:"Married/Living together",education_level:"Tertiary education",job_type:"Formally employed Government"},g:{energy:"mix",waste:"some",water:true,equip:true,local:false,digital:true}},
+ {name:"Trader, Kigali",p:{country:"Rwanda",location_type:"Urban",cellphone_access:"Yes",gender_of_respondent:"Male",age_of_respondent:29,household_size:3,relationship_with_head:"Head of Household",marital_status:"Single/Never Married",education_level:"Secondary education",job_type:"Self employed"},g:{energy:"gen",waste:"none",water:false,equip:false,local:true,digital:true}},
+ {name:"Graduate, Dar es Salaam",p:{country:"Tanzania",location_type:"Urban",cellphone_access:"Yes",gender_of_respondent:"Male",age_of_respondent:26,household_size:2,relationship_with_head:"Child",marital_status:"Single/Never Married",education_level:"Tertiary education",job_type:"Formally employed Private"},g:{energy:"grid",waste:"some",water:false,equip:true,local:false,digital:true}}];
+
+const QUAD={
+ gr:{t:"Green-ready",p:"Likely to bank and already runs a sustainable business. Offer a green loan at a lower rate, linked to keeping these practices.",c:"var(--grn)"},
+ hc:{t:"Hidden green champion",p:"Runs a sustainable business but is unlikely to be reached by banks. Prioritise onboarding: a mobile-money account plus a small green microloan scored on these practices.",c:"var(--mag)"},
+ tr:{t:"Transition candidate",p:"Likely to bank but practices are not yet green. Offer credit with a rate cut for switching to solar, recycling or efficient equipment.",c:"#e8a33d"},
+ bf:{t:"Build foundations",p:"Unlikely to bank and practices are not yet green. Start with a mobile savings account and short training on money and resource use.",c:"var(--soft)"}};
+const ACC_SPLIT=0.30,GREEN_SPLIT=50;
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function prob(p){
+ let z=M.intercept;const parts=[];
+ for(const c in M.categorical){const w=M.categorical[c][p[c]]??0;z+=w;parts.push({k:c,v:p[c],d:w-M.ref[c]});}
+ for(const c in M.numeric){const n=M.numeric[c];const d=n.coef*((+p[c])-n.mean)/n.scale;z+=d;parts.push({k:c,v:p[c],d});}
+ return {p:1/(1+Math.exp(-z)),parts};
+}
+function green(g){
+ let s=(ENERGY.find(e=>e[0]===g.energy)||[0,0,0])[2]+(WASTE.find(e=>e[0]===g.waste)||[0,0,0])[2];
+ for(const c of CHECKS) if(g[c[0]]) s+=c[2];
+ return s;
+}
+function quad(a,s){return a>=ACC_SPLIT?(s>=GREEN_SPLIT?"gr":"tr"):(s>=GREEN_SPLIT?"hc":"bf");}
+
+$("presets").innerHTML=PRESETS.map((x,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${esc(x.name)}</button>`).join("");
+$("personFields").innerHTML=FIELDS.map(([k,l])=>{
+ if(M.numeric[k]) return `<div><label for="f-${k}">${l}</label><input type="number" id="f-${k}" min="${k==="age_of_respondent"?16:1}" max="${k==="age_of_respondent"?100:21}" inputmode="numeric"></div>`;
+ return `<div><label for="f-${k}">${l}</label><select id="f-${k}">${Object.keys(M.categorical[k]).map(v=>`<option value="${esc(v)}">${esc(nice(v))}</option>`).join("")}</select></div>`;
+}).join("");
+$("energy").innerHTML=ENERGY.map(e=>`<option value="${e[0]}">${esc(e[1])}</option>`).join("");
+$("waste").innerHTML=WASTE.map(e=>`<option value="${e[0]}">${esc(e[1])}</option>`).join("");
+$("checks").innerHTML=CHECKS.map(c=>`<label><input type="checkbox" id="g-${c[0]}">${esc(c[1])}<span class="pts">+${c[2]}</span></label>`).join("");
+$("wt").innerHTML=[["Energy source (solar best, generator worst)",25],["Waste handling",20],...CHECKS.map(c=>[c[1],c[2]]),["Total",100]].map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${r[1]}</td></tr>`).join("");
+
+function read(){
+ const p={};for(const [k] of FIELDS){const el=$("f-"+k);p[k]=M.numeric[k]?Math.min(+el.max,Math.max(+el.min,+el.value||+el.min)):el.value;}
+ const g={energy:$("energy").value,waste:$("waste").value};for(const c of CHECKS) g[c[0]]=$("g-"+c[0]).checked;
+ return {p,g};
+}
+function load(i){
+ const x=PRESETS[i];
+ for(const k in x.p) $("f-"+k).value=x.p[k];
+ $("energy").value=x.g.energy;$("waste").value=x.g.waste;for(const c of CHECKS) $("g-"+c[0]).checked=!!x.g[c[0]];
+ document.querySelectorAll("#presets button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.i==String(i)));
+ update();
+}
+
+let cur={a:0,s:0,q:"bf"};
+const svg=$("mx");
+function xPos(a,L,R){const mid=(L+R)/2;return a<=ACC_SPLIT?L+(a/ACC_SPLIT)*(mid-L):mid+((a-ACC_SPLIT)/(1-ACC_SPLIT))*(R-mid);}
+function draw(){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const L=8,R=W-8,T=8,B=H-40,mx=(L+R)/2,my=(T+B)/2;
+ const q=(x,y,w,h,k)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${QUAD[k].c}" fill-opacity="${cur.q===k?0.2:0.07}"/>`;
+ const yPos=s=>B-(s/100)*(B-T);
+ const ticks=W<420?[0,0.3,1]:[0,0.15,0.3,0.65,1];
+ svg.innerHTML=q(L,T,mx-L-2,my-T-2,"hc")+q(mx+2,T,R-mx-2,my-T-2,"gr")+q(L,my+2,mx-L-2,B-my-2,"bf")+q(mx+2,my+2,R-mx-2,B-my-2,"tr")+
+ `<text class="qn" x="${L+10}" y="${T+22}">Hidden champion</text><text class="qn" x="${R-10}" y="${T+22}" text-anchor="end">Green-ready</text>`+
+ `<text class="qn" x="${L+10}" y="${B-12}">Build foundations</text><text class="qn" x="${R-10}" y="${B-12}" text-anchor="end">Transition</text>`+
+ ticks.map(t=>`<text x="${xPos(t,L,R)}" y="${B+18}" text-anchor="${t===0?"start":t===1?"end":"middle"}">${Math.round(t*100)}%</text>`).join("")+
+ `<text x="${(L+R)/2}" y="${B+36}" text-anchor="middle">Access likelihood → (green score ↑)</text>`+
+ `<g id="dot" style="transform:translate(${xPos(cur.a,L+10,R-10)}px,${yPos(Math.min(96,Math.max(4,cur.s)))}px)"><circle r="13" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/><circle r="6" fill="var(--ink)"/></g>`;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+function update(){
+ const {p,g}=read();const r=prob(p);const s=green(g);const k=quad(r.p,s);
+ cur={a:r.p,s,q:k};
+ const pa=Math.round(r.p*100)+"%";
+ $("pA").textContent=pa;$("pG").textContent=s;
+ $("pAl").textContent=`Access likelihood (${r.p>=0.4?"high":r.p>=0.15?"medium":"low"}; average 14%)`;
+ $("pGl").textContent=`Green score out of 100 (${s>=GREEN_SPLIT?"green":"not yet green"})`;
+ $("sA").textContent=pa;$("sG").textContent=s;$("sQ").textContent=QUAD[k].t;
+ $("recT").textContent=QUAD[k].t;$("recP").textContent=QUAD[k].p;
+ document.querySelector(".rec").style.borderColor=QUAD[k].c;
+ const parts=r.parts.filter(x=>Math.abs(x.d)>=0.05).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,5);
+ const mxd=Math.max(1,...parts.map(x=>Math.abs(x.d)));
+ $("why").innerHTML=parts.length?parts.map(x=>{
+  const w=Math.abs(x.d)/mxd*50,up=x.d>0;
+  return `<div class="row"><span>${esc(LABEL[x.k])}: ${esc(nice(String(x.v)))}</span><span class="bar"><i style="left:${up?50:50-w}%;width:${w}%;background:${up?"var(--grn)":"var(--mag)"}"></i></span><span class="v">${up?"raises":"lowers"}</span></div>`;}).join(""):`<p class="sub">This profile is close to the average respondent.</p>`;
+ draw();
+}
+
+$("presets").addEventListener("click",e=>{const b=e.target.closest("button");if(b) load(+b.dataset.i);});
+document.querySelector("main").addEventListener("input",()=>{document.querySelectorAll("#presets button").forEach(b=>b.setAttribute("aria-pressed","false"));update();});
+$("copy").addEventListener("click",async()=>{
+ const {p}=read();
+ const t=`GreenAccess result: access likelihood ${Math.round(cur.a*100)}%, green score ${cur.s}/100. Segment: ${QUAD[cur.q].t}. ${QUAD[cur.q].p} (${nice(p.country)}, ${nice(p.education_level)}, ${nice(p.job_type)})`;
+ try{await navigator.clipboard.writeText(t);$("copied").textContent="Copied";}catch(err){$("copied").textContent="Copy not allowed here";}
+ setTimeout(()=>{$("copied").textContent="";},2500);
+});
+
+const INS=[
+ ["Country",{"Kenya":0.2507,"Rwanda":0.1148,"Tanzania":0.0917,"Uganda":0.0861}],
+ ["Education",{"Vocational training":0.5704,"Tertiary":0.5108,"Secondary":0.2328,"Primary":0.0855,"None":0.039}],
+ ["Main income",{"Government job":0.7752,"Private-sector job":0.5412,"Self-employed":0.1317,"Farming or fishing":0.1167,"Informal work":0.0795,"No income":0.0207}],
+ ["Phone, gender and location",{"Has a phone":0.1838,"No phone":0.0171,"Men":0.1897,"Women":0.1068,"Urban":0.1787,"Rural":0.1165}]];
+$("ins").innerHTML=INS.map(([h,d])=>`<div class="panel"><h3>${esc(h)}</h3>${Object.entries(d).map(([k,v])=>`<div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 3.2em"><span>${esc(k)}</span><span class="bar"><i style="left:0;width:${v*100}%;background:var(--mag)"></i></span><span class="v">${Math.round(v*100)}%</span></div>`).join("")}</div>`).join("");
+
+load(0);
+}
+</script>
+</body>
+</html>
