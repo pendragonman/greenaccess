@@ -2,8 +2,6 @@
 
 **Team KarinKapo · 10Alytics Global Hackathon 2026 · Finance Track**
 
-**Live demo:** https://pendragonman.github.io/greenaccess
-
 GreenAccess helps fintech lenders find people left out of formal finance and steer credit toward sustainable businesses.
 
 - A machine learning model (AUC 0.86, trained on 23,524 adults in Kenya, Rwanda, Tanzania and Uganda) predicts each person's **access likelihood**: how likely they are to use formal financial services.
@@ -21,9 +19,24 @@ GreenAccess helps fintech lenders find people left out of formal finance and ste
 
 ## The app
 
-`index.html` is the whole app: one page of HTML and JavaScript. The model runs in the browser, so it works on a phone, needs no server, and no applicant data leaves the device. Open the file directly or use the live link above.
+A React + Vite website with Framer Motion animation. The model runs in the browser, so it works on a phone, needs no server, and no applicant data leaves the device.
+
+- Live access likelihood and green score gauges, a 2x2 segment map and a recommended product
+- **Make it greener**: one-tap practice upgrades showing the points each adds
+- **Biggest access levers**: which single change (phone, education, job) the model links most to banking
+- Explanations of what raises or lowers each person's score
 
 Try the **Trader, Kigali** example, then switch his energy to solar and waste to "recycles most": his green score jumps from 25 to 70 and he moves to green-ready.
+
+Run it locally:
+
+```bash
+npm install
+npm run dev      # development server
+npm run build    # production build in dist/
+```
+
+The model coefficients and scoring rules are in `src/model.js`.
 
 ## The model
 
