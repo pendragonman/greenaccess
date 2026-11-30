@@ -2,6 +2,8 @@
 
 **Team KarinKapo · 10Alytics Global Hackathon 2026 · Finance Track**
 
+**Live demo: https://greenaccess.vercel.app**
+
 GreenAccess helps fintech lenders find people left out of formal finance and steer credit toward sustainable businesses.
 
 - A machine learning model (AUC 0.86, trained on 23,524 adults in Kenya, Rwanda, Tanzania and Uganda) predicts each person's **access likelihood**: how likely they are to use formal financial services.
